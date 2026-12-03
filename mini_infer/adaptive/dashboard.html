@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ASTRA — Adaptive Inference Dashboard</title>
+<style>
+:root{
+  color-scheme:dark;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  /* Catppuccin Mocha */
+  --base:#1e1e2e;
+  --mantle:#181825;
+  --crust:#11111b;
+  --s0:#313244;
+  --s1:#45475a;
+  --s2:#585b70;
+  --ov:#6c7086;
+  --text:#cdd6f4;
+  --sub:#a6adc8;
+  --lav:#b4befe;
+  --blue:#89b4fa;
+  --sap:#74c7ec;
+  --teal:#94e2d5;
+  --green:#a6e3a1;
+  --yel:#f9e2af;
+  --peach:#fab387;
+  --red:#f38ba8;
+  --mauve:#cba6f7;
+  --pink:#f5c2e7;
+  --maroon:#eba0ac;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--text);font:14px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+code,.mono{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;font-size:0.9em}
+button{font:inherit;cursor:pointer;border:none;background:var(--s0);color:var(--text);padding:6px 12px;border-radius:6px;transition:background 0.15s}
+button:hover{background:var(--s1)}
+button:disabled{opacity:0.5;cursor:not-allowed}
+button.primary{background:var(--blue);color:var(--crust);font-weight:600}
+button.primary:hover{background:var(--lav)}
+button.danger{background:var(--red);color:var(--crust)}
+button.danger:hover{background:var(--maroon)}
+button.ghost{background:transparent}
+button.ghost:hover{background:var(--s0)}
+
+input,select{font:inherit;background:var(--crust);border:1px solid var(--s1);color:var(--text);padding:6px 10px;border-radius:6px}
+input:focus,select:focus{outline:none;border-color:var(--blue)}
+label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+
+.card{background:var(--mantle);border:1px solid var(--s0);border-radius:12px;padding:16px}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-title{font-size:15px;font-weight:600;color:var(--lav)}
+.card-subtitle{font-size:12px;color:var(--sub)}
+
+.grid{display:grid;gap:12px}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.grid-4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+
+.stat{text-align:center;padding:12px}
+.stat-value{font-size:28px;font-weight:700;line-height:1.2}
+.stat-label{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:0.1em;margin-top:4px}
+.stat.trend-up .stat-value{color:var(--green)}
+.stat.trend-down .stat-value{color:var(--red)}
+.stat.trend-neutral .stat-value{color:var(--yel)}
+
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--s0)}
+.metric-row:last-child{border-bottom:none}
+.metric-label{color:var(--sub);font-size:13px}
+.metric-value{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+.badge-blue{background:rgba(137,180,250,0.15);color:var(--blue);border:1px solid rgba(137,180,250,0.3)}
+.badge-green{background:rgba(166,227,161,0.15);color:var(--green);border:1px solid rgba(166,227,161,0.3)}
+.badge-yellow{background:rgba(249,226,175,0.15);color:var(--yel);border:1px solid rgba(249,226,175,0.3)}
+.badge-red{background:rgba(243,139,168,0.15);color:var(--red);border:1px solid rgba(243,139,168,0.3)}
+.badge-mauve{background:rgba(203,166,247,0.15);color:var(--mauve);border:1px solid rgba(203,166,247,0.3)}
+.badge-peach{background:rgba(250,179,135,0.15);color:var(--peach);border:1px solid rgba(250,179,135,0.3)}
+.badge-teal{background:rgba(148,226,213,0.15);color:var(--teal);border:1px solid rgba(148,226,213,0.3)}
+
+.progress{height:6px;background:var(--crust);border-radius:3px;overflow:hidden;margin-top:4px}
+.progress-bar{height:100%;border-radius:3px;transition:width 0.3s ease}
+.progress-blue{background:var(--blue)}
+.progress-green{background:var(--green)}
+.progress-yellow{background:var(--yel)}
+.progress-red{background:var(--red)}
+.progress-mauve{background:var(--mauve)}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;color:var(--lav);background:var(--crust);font-weight:600;border-bottom:1px solid var(--s0)}
+td{padding:8px 10px;border-bottom:1px solid var(--s0);color:var(--text)}
+tr:hover td{background:rgba(49,50,68,0.5)}
+td.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
+
+.chart{height:120px;position:relative}
+.chart canvas{width:100%!important;height:100%!important}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--s0);margin-bottom:16px}
+.tab{padding:8px 16px;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px;font-size:13px;font-weight:500;background:transparent}
+.tab:hover{color:var(--lav)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+.panel{display:none}
+.panel.active{display:block}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar-group{display:flex;gap:4px;align-items:center}
+.toolbar-spacer{flex:1}
+
+.log-entry{font-family:ui-monospace,monospace;font-size:12px;padding:4px 8px;border-radius:4px;margin:2px 0;background:var(--crust)}
+.log-info{color:var(--blue)}
+.log-warn{color:var(--yel)}
+.log-error{color:var(--red)}
+.log-success{color:var(--green)}
+.log-debug{color:var(--ov)}
+
+.sparkline{height:40px;width:100%}
+
+.forecast-card{border-left:3px solid var(--blue);background:var(--mantle);border-radius:0 8px 8px 0;padding:12px;margin:8px 0}
+.forecast-card.warning{border-left-color:var(--yel)}
+.forecast-card.critical{border-left-color:var(--red)}
+.forecast-card.ok{border-left-color:var(--green)}
+.forecast-header{display:flex;justify-content:space-between;margin-bottom:8px}
+.forecast-metric{display:flex;gap:16px;font-size:13px}
+.forecast-metric span{color:var(--sub)}
+.forecast-metric strong{color:var(--text)}
+
+.controller-action{background:rgba(137,180,250,0.1);border:1px solid var(--blue);border-radius:8px;padding:12px;margin:8px 0}
+.controller-action.pending{background:rgba(249,226,175,0.1);border-color:var(--yel)}
+.controller-action.applied{background:rgba(166,227,161,0.1);border-color:var(--green)}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.pulse{animation:pulse 2s infinite}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+@media(max-width:768px){
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .toolbar-group{justify-content:center}
+}
+</style>
+</head>
+<body>
+<header style="padding:20px 24px;background:radial-gradient(ellipse at 50% 0,var(--s0) 0,var(--base) 70%);border-bottom:1px solid var(--s0);position:sticky;top:0;z-index:10">
+  <div style="max-width:1400px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <div>
+      <span class="badge badge-mauve" style="margin-bottom:8px">ASTRA Adaptive Runtime</span>
+      <h1 style="margin:0;font-size:clamp(24px,4vw,36px);background:linear-gradient(90deg,var(--mauve),var(--blue),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent">Adaptive Inference Dashboard</h1>
+      <p style="margin:4px 0 0;color:var(--sub);font-size:14px">Unified Cost-Aware Controller · Digital Twin Predictor · Real-time Telemetry</p>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div id="connection-status" class="badge badge-green">Connected</div>
+      <button id="btn-refresh" class="ghost" title="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main style="max-width:1400px;margin:0 auto;padding:20px 24px">
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <label>Objective</label>
+      <select id="objective-select" onchange="setObjective(this.value)">
+        <option value="balanced">Balanced</option>
+        <option value="min_latency">Min Latency</option>
+        <option value="max_throughput">Max Throughput</option>
+        <option value="memory_headroom">Memory Headroom</option>
+      </select>
+    </div>
+    <div class="toolbar-group">
+      <label>Adaptive</label>
+      <button id="btn-adaptive" class="primary" onclick="toggleAdaptive()">Enabled</button>
+    </div>
+    <div class="toolbar-group">
+      <label>Proactive</label>
+      <button id="btn-proactive" class="primary" onclick="toggleProactive()">Enabled</button>
+    </div>
+    <div class="toolbar-spacer"></div>
+    <div class="toolbar-group">
+      <span id="step-counter" class="badge badge-blue">Step: 0</span>
+      <span id="uptime" class="badge badge-teal">Uptime: 0s</span>
+    </div>
+  </div>
+
+  <!-- Top Stats Row -->
+  <div class="grid grid-4" id="top-stats">
+    <div class="card stat">
+      <div class="stat-value" id="stat-ttft">--</div>
+      <div class="stat-label">TTFT (P50)</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-value" id="stat-tpot">--</div>
+      <div class="stat-label">TPOT (P50)</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-value" id="stat-throughput">--</div>
+      <div class="stat-label">Throughput</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-value" id="stat-memory">--</div>
+      <div class="stat-label">GPU Memory</div>
+    </div>
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="grid grid-2" style="margin-top:16px">
+    <!-- Scheduler & Queue -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Scheduler State</span>
+        <span class="card-subtitle" id="scheduler-updated">Live</span>
+      </div>
+      <div class="grid grid-2" style="margin-bottom:16px">
+        <div class="stat">
+          <div class="stat-value" id="sched-waiting">0</div>
+          <div class="stat-label">Waiting</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="sched-running">0</div>
+          <div class="stat-label">Running</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="sched-prefilling">0</div>
+          <div class="stat-label">Prefilling</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="sched-swapped">0</div>
+          <div class="stat-label">Swapped</div>
+        </div>
+      </div>
+      <div style="height:60px" class="sparkline" id="spark-queue"></div>
+    </div>
+
+    <!-- KV Cache -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">KV Cache</span>
+        <span class="card-subtitle">Blocks: <span id="kv-block-size">256</span> tokens</span>
+      </div>
+      <div class="grid grid-2" style="margin-bottom:12px">
+        <div class="stat">
+          <div class="stat-value" id="kv-free">0</div>
+          <div class="stat-label">Free Blocks</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="kv-total">0</div>
+          <div class="stat-label">Total Blocks</div>
+        </div>
+      </div>
+      <div class="progress" style="height:10px">
+        <div class="progress-bar progress-blue" id="kv-usage-bar" style="width:0%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:4px">
+        <span id="kv-used-text">0 used</span>
+        <span id="kv-pressure-text">Pressure: 0%</span>
+      </div>
+      <div style="height:60px;margin-top:12px" class="sparkline" id="spark-memory"></div>
+    </div>
+
+    <!-- Controller Status -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Adaptive Controller</span>
+        <span class="card-subtitle" id="controller-objective">Balanced</span>
+      </div>
+      <div class="grid grid-2" style="margin-bottom:12px">
+        <div class="stat">
+          <div class="stat-value" id="ctrl-decisions">0</div>
+          <div class="stat-label">Decisions</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="ctrl-switches">0</div>
+          <div class="stat-label">Switches</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="ctrl-overhead">0ms</div>
+          <div class="stat-label">Avg Overhead</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="ctrl-confidence">--</div>
+          <div class="stat-label">Confidence</div>
+        </div>
+      </div>
+      <div id="current-strategy" class="card" style="background:var(--crust);padding:12px;margin-bottom:12px;font-size:12px">
+        <div style="color:var(--sub);margin-bottom:4px">Current Strategy</div>
+        <div id="strategy-details" style="color:var(--text)">Loading...</div>
+      </div>
+      <div id="controller-actions" style="max-height:150px;overflow-y:auto">
+        <div style="color:var(--ov);font-size:12px;text-align:center">No controller actions yet</div>
+      </div>
+    </div>
+
+    <!-- Digital Twin Forecasts -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Digital Twin Forecasts</span>
+        <span class="card-subtitle">Proactive predictions with uncertainty</span>
+      </div>
+      <div id="forecasts-container">
+        <div style="color:var(--ov);font-size:13px;text-align:center;padding:20px">Waiting for forecasts...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Metrics Tabs -->
+  <div class="card" style="margin-top:16px">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="latency">Latency</button>
+      <button class="tab" data-tab="throughput">Throughput</button>
+      <button class="tab" data-tab="memory">Memory</button>
+      <button class="tab" data-tab="speculation">Speculation</button>
+      <button class="tab" data-tab="controller">Controller</button>
+      <button class="tab" data-tab="logs">Logs</button>
+    </div>
+
+    <div id="panel-latency" class="panel active">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Latency Percentiles (ms)</div>
+          <table>
+            <thead><tr><th>Metric</th><th>P50</th><th>P95</th><th>P99</th></tr></thead>
+            <tbody id="latency-table">
+              <tr><td>TTFT</td><td class="num">--</td><td class="num">--</td><td class="num">--</td></tr>
+              <tr><td>TPOT</td><td class="num">--</td><td class="num">--</td><td class="num">--</td></tr>
+              <tr><td>E2E</td><td class="num">--</td><td class="num">--</td><td class="num">--</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Latency Trend</div>
+          <div class="chart" id="chart-latency"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-throughput" class="panel">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Throughput Metrics</div>
+          <table>
+            <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+            <tbody id="throughput-table">
+              <tr><td>Total Tokens</td><td class="num" id="tp-total">0</td></tr>
+              <tr><td>Total Requests</td><td class="num" id="tp-requests">0</td></tr>
+              <tr><td>Failed Requests</td><td class="num" id="tp-failed">0</td></tr>
+              <tr><td>Current Tok/s</td><td class="num" id="tp-current">0</td></tr>
+              <tr><td>Spec Acceptance</td><td class="num" id="tp-spec-acc">0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Throughput Trend</div>
+          <div class="chart" id="chart-throughput"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-memory" class="panel">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">GPU Memory</div>
+          <table>
+            <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+            <tbody id="memory-table">
+              <tr><td>Allocated</td><td class="num" id="mem-allocated">0 MB</td></tr>
+              <tr><td>Reserved</td><td class="num" id="mem-reserved">0 MB</td></tr>
+              <tr><td>Peak Allocated</td><td class="num" id="mem-peak-alloc">0 MB</td></tr>
+              <tr><td>Peak Reserved</td><td class="num" id="mem-peak-reserved">0 MB</td></tr>
+              <tr><td>Utilization</td><td class="num" id="mem-util">0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Memory Trend</div>
+          <div class="chart" id="chart-memory"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-speculation" class="panel">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Speculative Decoding</div>
+          <table>
+            <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+            <tbody id="spec-table">
+              <tr><td>Enabled</td><td id="spec-enabled">No</td></tr>
+              <tr><td>Draft Model</td><td id="spec-draft">--</td></tr>
+              <tr><td>K (draft tokens)</td><td class="num" id="spec-k">--</td></tr>
+              <tr><td>Draft Tokens</td><td class="num" id="spec-draft-tokens">0</td></tr>
+              <tr><td>Accepted Tokens</td><td class="num" id="spec-accepted">0</td></tr>
+              <tr><td>Acceptance Rate</td><td class="num" id="spec-rate">0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Acceptance Rate Trend</div>
+          <div class="chart" id="chart-spec"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-controller" class="panel">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Controller Decisions</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Step</th><th>Action</th><th>Gain</th><th>Cost</th><th>Confidence</th><th>Reasoning</th></tr></thead>
+              <tbody id="controller-history"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Strategy Configuration</div>
+          <div id="strategy-config" style="font-size:13px;color:var(--sub)">Select a decision to see details</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-logs" class="panel">
+      <div class="card" style="max-height:400px;overflow-y:auto" id="log-container">
+        <div class="log-entry log-info">[INFO] Dashboard initialized</div>
+        <div class="log-entry log-info">[INFO] Waiting for engine connection...</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer style="border-top:1px solid var(--s0);padding:16px 24px;text-align:center;color:var(--ov);font-size:12px;background:var(--mantle);margin-top:24px">
+  ASTRA Adaptive Inference Runtime · Catppuccin Mocha · Built for RTX 4060 8GB
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<script>
+// ==================== STATE ====================
+let ws = null;
+let reconnectAttempts = 0;
+const maxReconnectAttempts = 10;
+let charts = {};
+let historyData = {
+  latency: {ttft: [], tpot: [], e2e: [], labels: []},
+  throughput: {tokens: [], labels: []},
+  memory: {used: [], free: [], labels: []},
+  spec: {rate: [], labels: []},
+  queue: {waiting: [], running: [], labels: []},
+  controller: []
+};
+let startTime = Date.now();
+let currentStep = 0;
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  initCharts();
+  initTabs();
+  connectWebSocket();
+  setInterval(updateUptime, 1000);
+});
+
+// ==================== WEBSOCKET ====================
+function connectWebSocket() {
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = window.location.hostname || 'localhost';
+  const port = 8080; // Dashboard WebSocket port
+  ws = new WebSocket(`${protocol}//${host}:${port}/ws`);
+
+  ws.onopen = () => {
+    log('info', 'Connected to ASTRA engine');
+    setConnectionStatus(true);
+    reconnectAttempts = 0;
+    // Request initial status
+    ws.send(JSON.stringify({type: 'get_status'}));
+    ws.send(JSON.stringify({type: 'subscribe', events: ['telemetry', 'controller', 'forecast', 'logs']}));
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const msg = JSON.parse(event.data);
+      handleMessage(msg);
+    } catch (e) {
+      log('error', `Failed to parse message: ${e.message}`);
+    }
+  };
+
+  ws.onclose = () => {
+    setConnectionStatus(false);
+    log('warn', 'Disconnected from engine');
+    if (reconnectAttempts < maxReconnectAttempts) {
+      reconnectAttempts++;
+      const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+      log('info', `Reconnecting in ${delay/1000}s (attempt ${reconnectAttempts})`);
+      setTimeout(connectWebSocket, delay);
+    }
+  };
+
+  ws.onerror = (err) => {
+    log('error', 'WebSocket error');
+  };
+}
+
+function setConnectionStatus(connected) {
+  const el = document.getElementById('connection-status');
+  el.textContent = connected ? 'Connected' : 'Disconnected';
+  el.className = 'badge ' + (connected ? 'badge-green' : 'badge-red');
+}
+
+function sendMessage(msg) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(msg));
+  }
+}
+
+// ==================== MESSAGE HANDLING ====================
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'status':
+      updateStatus(msg.data);
+      break;
+    case 'telemetry':
+      updateTelemetry(msg.data);
+      break;
+    case 'controller_decision':
+      updateControllerDecision(msg.data);
+      break;
+    case 'forecast':
+      updateForecasts(msg.data);
+      break;
+    case 'log':
+      addLog(msg.level, msg.message);
+      break;
+    case 'history':
+      loadHistory(msg.data);
+      break;
+  }
+}
+
+function updateStatus(data) {
+  // Engine info
+  if (data.engine) {
+    document.getElementById('strategy-details').textContent =
+      `${data.engine.model} · ${data.engine.device} · ${data.engine.dtype} · batch=${data.engine.max_batch_size}`;
+  }
+
+  // Scheduler
+  if (data.scheduler) {
+    const s = data.scheduler;
+    document.getElementById('sched-waiting').textContent = s.waiting;
+    document.getElementById('sched-running').textContent = s.running;
+    document.getElementById('sched-prefilling').textContent = s.prefilling;
+    document.getElementById('sched-swapped').textContent = s.swapped;
+    updateSparkline('spark-queue', [s.waiting, s.running]);
+  }
+
+  // KV Cache
+  if (data.kv_cache) {
+    const k = data.kv_cache;
+    const used = k.total_blocks - k.free_blocks;
+    const pct = (used / k.total_blocks) * 100;
+    document.getElementById('kv-free').textContent = k.free_blocks;
+    document.getElementById('kv-total').textContent = k.total_blocks;
+    document.getElementById('kv-block-size').textContent = k.block_size;
+    document.getElementById('kv-usage-bar').style.width = `${pct}%`;
+    document.getElementById('kv-used-text').textContent = `${used} used`;
+    document.getElementById('kv-pressure-text').textContent = `Pressure: ${pct.toFixed(1)}%`;
+    updateSparkline('spark-memory', [pct]);
+  }
+
+  // Controller
+  if (data.controller) {
+    const c = data.controller;
+    document.getElementById('ctrl-decisions').textContent = c.step_count;
+    document.getElementById('ctrl-switches').textContent = c.switch_count;
+    document.getElementById('ctrl-overhead').textContent = `${c.avg_overhead_ms.toFixed(1)}ms`;
+    document.getElementById('ctrl-confidence').textContent = c.last_decision ? 'High' : '--';
+    document.getElementById('controller-objective').textContent = c.objective;
+
+    // Current strategy
+    if (c.current_strategy) {
+      const strat = c.current_strategy;
+      document.getElementById('strategy-details').innerHTML =
+        `batch=${strat.max_batch_size} · ${strat.use_speculation ? `spec(K=${strat.spec_K}, ${strat.draft_model_size})` : 'no spec'} · ${strat.chunk_prefill_size > 0 ? `chunk=${strat.chunk_prefill_size}` : 'no chunk'} · ${strat.use_cuda_graph ? 'CUDA Graph' : 'eager'}`;
+    }
+  }
+
+  // Telemetry
+  if (data.telemetry) {
+    updateTelemetry(data.telemetry);
+  }
+
+  currentStep = data.step_count || 0;
+  document.getElementById('step-counter').textContent = `Step: ${currentStep}`;
+}
+
+function updateTelemetry(data) {
+  // Top stats
+  document.getElementById('stat-ttft').textContent = `${data.current_ttft_ms.toFixed(1)}ms`;
+  document.getElementById('stat-tpot').textContent = `${data.current_tpot_ms.toFixed(1)}ms`;
+  document.getElementById('stat-throughput').textContent = `${data.current_throughput.toFixed(0)} tok/s`;
+  document.getElementById('stat-memory').textContent = `${(data.peak_memory_usage * 100).toFixed(1)}%`;
+
+  // Latency panel
+  const latTable = document.getElementById('latency-table');
+  if (latTable && data.latency_percentiles) {
+    const lp = data.latency_percentiles;
+    latTable.innerHTML = `
+      <tr><td>TTFT</td><td class="num">${lp.ttft_p50?.toFixed(1) || '--'}</td><td class="num">${lp.ttft_p95?.toFixed(1) || '--'}</td><td class="num">${lp.ttft_p99?.toFixed(1) || '--'}</td></tr>
+      <tr><td>TPOT</td><td class="num">${lp.tpot_p50?.toFixed(1) || '--'}</td><td class="num">${lp.tpot_p95?.toFixed(1) || '--'}</td><td class="num">${lp.tpot_p99?.toFixed(1) || '--'}</td></tr>
+      <tr><td>E2E</td><td class="num">${lp.e2e_p50?.toFixed(1) || '--'}</td><td class="num">${lp.e2e_p95?.toFixed(1) || '--'}</td><td class="num">${lp.e2e_p99?.toFixed(1) || '--'}</td></tr>
+    `;
+    updateChart('latency', {
+      labels: historyData.latency.labels,
+      datasets: [
+        {label: 'TTFT P50', data: historyData.latency.ttft, borderColor: '#89b4fa', tension: 0.3},
+        {label: 'TPOT P50', data: historyData.latency.tpot, borderColor: '#a6e3a1', tension: 0.3},
+        {label: 'E2E P50', data: historyData.latency.e2e, borderColor: '#f9e2af', tension: 0.3},
+      ]
+    });
+  }
+
+  // Throughput panel
+  const tpTable = document.getElementById('throughput-table');
+  if (tpTable && data.throughput) {
+    const tp = data.throughput;
+    document.getElementById('tp-total').textContent = tp.total_tokens.toLocaleString();
+    document.getElementById('tp-requests').textContent = tp.total_requests.toLocaleString();
+    document.getElementById('tp-failed').textContent = tp.failed_requests.toLocaleString();
+    document.getElementById('tp-current').textContent = data.current_throughput.toFixed(0);
+    document.getElementById('tp-spec-acc').textContent = `${(tp.spec_acceptance_rate * 100).toFixed(1)}%`;
+    updateChart('throughput', {
+      labels: historyData.throughput.labels,
+      datasets: [{label: 'Tokens/s', data: historyData.throughput.tokens, borderColor: '#94e2d5', tension: 0.3}]
+    });
+  }
+
+  // Memory panel
+  const memTable = document.getElementById('memory-table');
+  if (memTable && data.memory) {
+    const m = data.memory;
+    document.getElementById('mem-allocated').textContent = `${(m.current_allocated_bytes / 1024 / 1024).toFixed(0)} MB`;
+    document.getElementById('mem-reserved').textContent = `${(m.current_reserved_bytes / 1024 / 1024).toFixed(0)} MB`;
+    document.getElementById('mem-peak-alloc').textContent = `${(m.peak_allocated_bytes / 1024 / 1024).toFixed(0)} MB`;
+    document.getElementById('mem-peak-reserved').textContent = `${(m.peak_reserved_bytes / 1024 / 1024).toFixed(0)} MB`;
+    const util = m.current_reserved_bytes > 0 ? (m.current_allocated_bytes / m.current_reserved_bytes * 100).toFixed(1) : 0;
+    document.getElementById('mem-util').textContent = `${util}%`;
+    updateChart('memory', {
+      labels: historyData.memory.labels,
+      datasets: [
+        {label: 'Allocated', data: historyData.memory.used, borderColor: '#f38ba8', tension: 0.3},
+        {label: 'Free', data: historyData.memory.free, borderColor: '#a6e3a1', tension: 0.3},
+      ]
+    });
+  }
+
+  // Speculation panel
+  if (data.speculation) {
+    const s = data.speculation;
+    document.getElementById('spec-enabled').textContent = s.enabled ? 'Yes' : 'No';
+    document.getElementById('spec-draft').textContent = s.draft_model || '--';
+    document.getElementById('spec-k').textContent = s.k || '--';
+    document.getElementById('spec-draft-tokens').textContent = s.draft_tokens.toLocaleString();
+    document.getElementById('spec-accepted').textContent = s.accepted_tokens.toLocaleString();
+    document.getElementById('spec-rate').textContent = `${(s.acceptance_rate * 100).toFixed(1)}%`;
+    updateChart('spec', {
+      labels: historyData.spec.labels,
+      datasets: [{label: 'Acceptance Rate', data: historyData.spec.rate, borderColor: '#cba6f7', tension: 0.3}]
+    });
+  }
+
+  // Store history for charts
+  const now = new Date().toLocaleTimeString();
+  historyData.latency.labels.push(now);
+  historyData.latency.ttft.push(data.current_ttft_ms);
+  historyData.latency.tpot.push(data.current_tpot_ms);
+  historyData.latency.e2e.push(data.current_ttft_ms + data.current_tpot_ms * 10); // approx
+
+  historyData.throughput.labels.push(now);
+  historyData.throughput.tokens.push(data.current_throughput);
+
+  historyData.memory.labels.push(now);
+  historyData.memory.used.push(data.peak_memory_usage * 100);
+  historyData.memory.free.push(100 - data.peak_memory_usage * 100);
+
+  historyData.spec.labels.push(now);
+  historyData.spec.rate.push(data.spec_acceptance_rate * 100);
+
+  historyData.queue.labels.push(now);
+  // Would need scheduler data
+
+  // Trim history
+  const maxPoints = 60;
+  Object.values(historyData).forEach(h => {
+    if (h.labels && h.labels.length > maxPoints) {
+      h.labels.shift();
+      Object.keys(h).forEach(k => { if (k !== 'labels' && h[k].length) h[k].shift(); });
+    }
+  });
+}
+
+function updateControllerDecision(data) {
+  const container = document.getElementById('controller-actions');
+  const actionEl = document.createElement('div');
+  actionEl.className = 'controller-action ' + (data.applied ? 'applied' : 'pending');
+  actionEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+      <strong>Step ${data.step}</strong>
+      <span class="badge ${data.applied ? 'badge-green' : 'badge-yellow'}">${data.applied ? 'Applied' : 'Pending'}</span>
+    </div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:4px">${data.reasoning}</div>
+    <div style="display:flex;gap:16px;font-size:11px;color:var(--ov)">
+      <span>Gain: ${data.expected_gain.toFixed(3)}</span>
+      <span>Cost: ${data.estimated_cost.toFixed(1)}ms</span>
+      <span>Conf: ${(data.confidence * 100).toFixed(0)}%</span>
+    </div>
+  `;
+  container.insertBefore(actionEl, container.firstChild);
+
+  // Also add to history table
+  const tbody = document.getElementById('controller-history');
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td class="num">${data.step}</td>
+    <td>${data.applied ? '<span class="badge badge-green">Applied</span>' : '<span class="badge badge-yellow">Proposed</span>'}</td>
+    <td class="num">${data.expected_gain.toFixed(3)}</td>
+    <td class="num">${data.estimated_cost.toFixed(1)}ms</td>
+    <td class="num">${(data.confidence * 100).toFixed(0)}%</td>
+    <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${data.reasoning}</td>
+  `;
+  tbody.insertBefore(row, tbody.firstChild);
+
+  // Trim history
+  while (tbody.children.length > 50) tbody.lastChild.remove();
+}
+
+function updateForecasts(data) {
+  const container = document.getElementById('forecasts-container');
+  if (!data.forecasts || data.forecasts.length === 0) {
+    container.innerHTML = '<div style="color:var(--ov);font-size:13px;text-align:center;padding:20px">No forecasts available</div>';
+    return;
+  }
+
+  container.innerHTML = data.forecasts.map(f => {
+    const unc = f.uncertainty;
+    const cls = f.memory_critical_probability > 0.5 || f.latency_slo_violation_probability > 0.3 ? 'critical' :
+                f.predicted_memory_usage > 0.8 || f.predicted_ttft_ms > 150 ? 'warning' : 'ok';
+    const action = f.recommended_action ? `<div style="margin-top:8px;padding:8px;background:rgba(137,180,250,0.1);border-radius:6px;font-size:12px"><strong>Recommended:</strong> ${f.recommended_action}</div>` : '';
+    return `
+      <div class="forecast-card ${cls}">
+        <div class="forecast-header">
+          <strong>Horizon: ${f.horizon_s}s</strong>
+          <span class="badge ${unc.is_reliable() ? 'badge-green' : 'badge-yellow'}">${(unc.confidence() * 100).toFixed(0)}% confidence</span>
+        </div>
+        <div class="forecast-metric">
+          <span>TTFT: <strong>${f.predicted_ttft_ms.toFixed(1)}ms</strong></span>
+          <span>TPOT: <strong>${f.predicted_tpot_ms.toFixed(1)}ms</strong></span>
+          <span>Throughput: <strong>${f.predicted_throughput.toFixed(0)} tok/s</strong></span>
+        </div>
+        <div class="forecast-metric" style="margin-top:4px">
+          <span>Memory: <strong>${(f.predicted_memory_usage * 100).toFixed(1)}%</strong></span>
+          <span>Free Blocks: <strong>${f.predicted_free_blocks}</strong></span>
+          <span>Burst: <strong>${f.predicted_burst_factor.toFixed(1)}x</strong></span>
+        </div>
+        <div class="forecast-metric" style="margin-top:4px;color:var(--ov);font-size:12px">
+          <span>Mem Critical: ${(f.memory_critical_probability * 100).toFixed(0)}%</span>
+          <span>Latency SLO Risk: ${(f.latency_slo_violation_probability * 100).toFixed(0)}%</span>
+          <span>Throughput Drop: ${(f.throughput_drop_probability * 100).toFixed(0)}%</span>
+        </div>
+        ${action}
+      </div>
+    `;
+  }).join('');
+}
+
+function loadHistory(data) {
+  if (data.controller_decisions) {
+    const tbody = document.getElementById('controller-history');
+    tbody.innerHTML = data.controller_decisions.map(d => `
+      <tr>
+        <td class="num">${d.step}</td>
+        <td>${d.applied ? '<span class="badge badge-green">Applied</span>' : '<span class="badge badge-yellow">Proposed</span>'}</td>
+        <td class="num">${d.expected_gain.toFixed(3)}</td>
+        <td class="num">${d.estimated_cost.toFixed(1)}ms</td>
+        <td class="num">${(d.confidence * 100).toFixed(0)}%</td>
+        <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.reasoning}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+// ==================== CHARTS ====================
+function initCharts() {
+  const commonOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {legend: {display: true, labels: {color: '#a6adc8', font: {size: 11}}}},
+    scales: {
+      x: {grid: {color: '#313244'}, ticks: {color: '#6c7086', font: {size: 10}}},
+      y: {grid: {color: '#313244'}, ticks: {color: '#6c7086', font: {size: 10}}}
+    },
+    animation: {duration: 300},
+    interaction: {mode: 'index', intersect: false}
+  };
+
+  charts.latency = new Chart(document.getElementById('chart-latency'), {
+    type: 'line', data: {labels: [], datasets: []}, options: commonOptions
+  });
+  charts.throughput = new Chart(document.getElementById('chart-throughput'), {
+    type: 'line', data: {labels: [], datasets: []}, options: commonOptions
+  });
+  charts.memory = new Chart(document.getElementById('chart-memory'), {
+    type: 'line', data: {labels: [], datasets: []}, options: commonOptions
+  });
+  charts.spec = new Chart(document.getElementById('chart-spec'), {
+    type: 'line', data: {labels: [], datasets: []}, options: commonOptions
+  });
+}
+
+function updateChart(name, data) {
+  if (!charts[name]) return;
+  charts[name].data = data;
+  charts[name].update('none');
+}
+
+function updateSparkline(id, values) {
+  // Simple sparkline using canvas
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '';
+  const canvas = document.createElement('canvas');
+  canvas.width = el.clientWidth || 200;
+  canvas.height = 60;
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  el.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#89b4fa';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const w = canvas.width, h = canvas.height;
+  const maxV = Math.max(...values, 1);
+  values.forEach((v, i) => {
+    const x = (i / Math.max(1, values.length - 1)) * w;
+    const y = h - (v / maxV) * h * 0.8;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+// ==================== TABS ====================
+function initTabs() {
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+    });
+  });
+}
+
+// ==================== CONTROLS ====================
+function setObjective(value) {
+  sendMessage({type: 'set_objective', objective: value});
+  log('info', `Objective changed to ${value}`);
+}
+
+function toggleAdaptive() {
+  const btn = document.getElementById('btn-adaptive');
+  const enabled = btn.textContent === 'Enabled';
+  btn.textContent = enabled ? 'Disabled' : 'Enabled';
+  btn.classList.toggle('primary', !enabled);
+  sendMessage({type: 'set_adaptive', enabled: !enabled});
+  log('info', `Adaptive control ${enabled ? 'disabled' : 'enabled'}`);
+}
+
+function toggleProactive() {
+  const btn = document.getElementById('btn-proactive');
+  const enabled = btn.textContent === 'Enabled';
+  btn.textContent = enabled ? 'Disabled' : 'Enabled';
+  btn.classList.toggle('primary', !enabled);
+  sendMessage({type: 'set_proactive', enabled: !enabled});
+  log('info', `Proactive forecasting ${enabled ? 'disabled' : 'enabled'}`);
+}
+
+function updateUptime() {
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(elapsed / 60);
+  const s = elapsed % 60;
+  document.getElementById('uptime').textContent = `Uptime: ${m}:${s.toString().padStart(2,'0')}`;
+}
+
+// ==================== LOGS ====================
+function addLog(level, message) {
+  const container = document.getElementById('log-container');
+  const entry = document.createElement('div');
+  entry.className = `log-entry log-${level}`;
+  const time = new Date().toLocaleTimeString();
+  entry.textContent = `[${time}] [${level.toUpperCase()}] ${message}`;
+  container.appendChild(entry);
+  container.scrollTop = container.scrollHeight;
+  // Trim
+  while (container.children.length > 200) container.firstChild.remove();
+}
+
+function log(level, message) {
+  addLog(level, message);
+}
+</script>
+</body>
+</html>
